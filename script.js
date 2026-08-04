@@ -1,3 +1,6 @@
+/* ============================================
+   ISITME? v2 — SCRIPT.JS
+   ============================================ */
 
 const CONFIG = {
   maxChars: 2000,
@@ -42,17 +45,17 @@ const CONFIG = {
   },
 };
 
-
+// ── STATE ──
 let state = {
   currentScreen: "hero",
-  mode: "standard",         
+  mode: "standard",         // standard | courtroom | chat
   selectedTone: "brutal",
   selectedRel: "romantic",
   lastResult: null,
   perspectiveRevealed: false,
 };
 
-
+// ── DOM ──
 const screens = {
   hero:       document.getElementById("screen-hero"),
   input:      document.getElementById("screen-input"),
@@ -63,11 +66,11 @@ const screens = {
 };
 
 const els = {
-  
+  // hero
   modeStandard:   document.getElementById("mode-standard"),
   modeCourtroom:  document.getElementById("mode-courtroom"),
   modeChat:       document.getElementById("mode-chat"),
-  
+  // input
   backBtnInput:   document.getElementById("back-btn-input"),
   inputStepTag:   document.getElementById("input-step-tag"),
   inputTitle:     document.getElementById("input-title"),
@@ -76,10 +79,10 @@ const els = {
   charCount:      document.getElementById("char-count"),
   toneOptions:    document.getElementById("tone-options"),
   analyzeBtn:     document.getElementById("analyze-btn"),
-  
+  // loading
   loadingText:    document.getElementById("loading-text"),
   loadingFill:    document.getElementById("loading-fill"),
- 
+  // result
   avatarYou:      document.getElementById("avatar-you"),
   avatarThem:     document.getElementById("avatar-them"),
   verdictBadge:   document.getElementById("verdict-badge"),
@@ -101,7 +104,7 @@ const els = {
   severityTag:    document.getElementById("severity-tag"),
   shareImgBtn:    document.getElementById("share-img-btn"),
   retryBtn:       document.getElementById("retry-btn"),
-
+  // courtroom
   courtVerdictBadge: document.getElementById("court-verdict-badge"),
   courtTitle:        document.getElementById("court-title"),
   courtProsecution:  document.getElementById("court-prosecution"),
@@ -114,19 +117,24 @@ const els = {
   courtBlameThmVal:  document.getElementById("court-blame-them-val"),
   courtShareBtn:     document.getElementById("court-share-btn"),
   courtRetryBtn:     document.getElementById("court-retry-btn"),
-  
-  backBtnChat:    document.getElementById("back-btn-chat"),
-  chatInput:      document.getElementById("chat-input"),
-  chatCharCount:  document.getElementById("chat-char-count"),
-  analyzeChatBtn: document.getElementById("analyze-chat-btn"),
-
+  // chat
+  backBtnChat:      document.getElementById("back-btn-chat"),
+  uploadZone:       document.getElementById("upload-zone"),
+  chatImageInput:   document.getElementById("chat-image-input"),
+  uploadPlaceholder:document.getElementById("upload-placeholder"),
+  uploadPreview:    document.getElementById("upload-preview"),
+  previewImg:       document.getElementById("preview-img"),
+  uploadRemove:     document.getElementById("upload-remove"),
+  analyzeChatBtn:   document.getElementById("analyze-chat-btn"),
+  chatToneOptions:  document.getElementById("chat-tone-options"),
+  // misc
   toast:          document.getElementById("toast"),
   cursor:         document.getElementById("cursor"),
   cursorTrail:    document.getElementById("cursor-trail"),
   shareCanvas:    document.getElementById("share-canvas"),
 };
 
-
+// ── INIT ──
 document.addEventListener("DOMContentLoaded", () => {
   initCursor();
   initCanvas();
@@ -134,7 +142,7 @@ document.addEventListener("DOMContentLoaded", () => {
   goTo("hero");
 });
 
-
+// ── NAV ──
 function goTo(name) {
   const current = screens[state.currentScreen];
   const next = screens[name];
@@ -152,8 +160,9 @@ function goTo(name) {
   state.currentScreen = name;
 }
 
+// ── EVENTS ──
 function initEvents() {
- 
+  // Mode selection
   els.modeStandard.addEventListener("click", () => {
     state.mode = "standard";
     els.inputStepTag.textContent = "Standard Verdict";
@@ -177,22 +186,53 @@ function initEvents() {
     goTo("chat");
   });
 
-  
+  // Back buttons
   els.backBtnInput.addEventListener("click", () => goTo("hero"));
   els.backBtnChat.addEventListener("click", () => goTo("hero"));
 
-
+  // Char counter
   els.conflictInput.addEventListener("input", () => {
     const len = els.conflictInput.value.length;
     if (len > CONFIG.maxChars) els.conflictInput.value = els.conflictInput.value.slice(0, CONFIG.maxChars);
     els.charCount.textContent = Math.min(len, CONFIG.maxChars);
   });
-  els.chatInput.addEventListener("input", () => {
-    const len = els.chatInput.value.length;
-    if (len > CONFIG.maxChatChars) els.chatInput.value = els.chatInput.value.slice(0, CONFIG.maxChatChars);
-    els.chatCharCount.textContent = Math.min(len, CONFIG.maxChatChars);
+
+  // Upload zone — click to open file picker
+  els.uploadZone.addEventListener("click", () => els.chatImageInput.click());
+  els.chatImageInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) showImagePreview(file);
   });
 
+  // Drag and drop
+  els.uploadZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    els.uploadZone.classList.add("dragover");
+  });
+  els.uploadZone.addEventListener("dragleave", () => els.uploadZone.classList.remove("dragover"));
+  els.uploadZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    els.uploadZone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/")) showImagePreview(file);
+  });
+
+  // Remove image
+  els.uploadRemove.addEventListener("click", (e) => {
+    e.stopPropagation();
+    clearImagePreview();
+  });
+
+  // Chat tone buttons
+  els.chatToneOptions.addEventListener("click", (e) => {
+    const btn = e.target.closest(".tone-btn");
+    if (!btn) return;
+    document.querySelectorAll("#chat-tone-options .tone-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.selectedTone = btn.dataset.tone;
+  });
+
+  // Tone buttons
   els.toneOptions.addEventListener("click", (e) => {
     const btn = e.target.closest(".tone-btn");
     if (!btn) return;
@@ -201,7 +241,7 @@ function initEvents() {
     state.selectedTone = btn.dataset.tone;
   });
 
-
+  // Relationship buttons (input screen)
   document.querySelector("#rel-select .rel-options").addEventListener("click", (e) => {
     const btn = e.target.closest(".rel-btn");
     if (!btn) return;
@@ -210,7 +250,7 @@ function initEvents() {
     state.selectedRel = btn.dataset.rel;
   });
 
-
+  // Chat rel buttons
   document.getElementById("chat-rel-options").addEventListener("click", (e) => {
     const btn = e.target.closest(".rel-btn");
     if (!btn) return;
@@ -219,10 +259,11 @@ function initEvents() {
     state.selectedRel = btn.dataset.rel;
   });
 
-  
+  // Analyze
   els.analyzeBtn.addEventListener("click", handleAnalyze);
   els.analyzeChatBtn.addEventListener("click", handleChatAnalyze);
 
+  // Flip perspective
   els.flipBtn.addEventListener("click", () => {
     if (!state.lastResult?.otherPerspective) return;
     if (state.perspectiveRevealed) {
@@ -237,11 +278,11 @@ function initEvents() {
     }
   });
 
-  
+  // Share buttons
   els.shareImgBtn.addEventListener("click", () => generateShareImage("standard"));
   els.courtShareBtn.addEventListener("click", () => generateShareImage("courtroom"));
 
-  
+  // Retry
   els.retryBtn.addEventListener("click", resetToHero);
   els.courtRetryBtn.addEventListener("click", resetToHero);
 }
@@ -256,7 +297,7 @@ function resetToHero() {
   goTo("hero");
 }
 
-
+// ── ANALYZE (Standard + Courtroom) ──
 async function handleAnalyze() {
   const text = els.conflictInput.value.trim();
   if (!text || text.length < 20) {
@@ -287,28 +328,62 @@ async function handleAnalyze() {
   }
 }
 
+// ── IMAGE PREVIEW ──
+function showImagePreview(file) {
+  state.chatImageFile = file;
+  const url = URL.createObjectURL(file);
+  els.previewImg.src = url;
+  els.uploadPlaceholder.classList.add("hidden");
+  els.uploadPreview.classList.remove("hidden");
+}
+
+function clearImagePreview() {
+  state.chatImageFile = null;
+  els.chatImageInput.value = "";
+  els.previewImg.src = "";
+  els.uploadPreview.classList.add("hidden");
+  els.uploadPlaceholder.classList.remove("hidden");
+}
+
+// ── ANALYZE (Chat / Image) ──
 async function handleChatAnalyze() {
-  const text = els.chatInput.value.trim();
-  if (!text || text.length < 30) {
-    flashTextarea(els.chatInput, "Paste a real conversation — it needs more context.");
+  if (!state.chatImageFile) {
+    els.uploadZone.style.borderColor = "rgba(224,92,92,0.6)";
+    setTimeout(() => els.uploadZone.style.borderColor = "", 3000);
     return;
   }
+
   goTo("loading");
   startLoadingAnimation();
+
   try {
-    const result = await callAPI("/api/analyze", {
-      situation: `[CHAT ANALYSIS MODE]\n\nAnalyze this conversation and determine who is more in the wrong:\n\n${text}`,
+    // Convert image to base64
+    const base64 = await fileToBase64(state.chatImageFile);
+    const mimeType = state.chatImageFile.type || "image/jpeg";
+
+    const result = await callAPI("/api/chat", {
+      imageBase64: base64,
+      mimeType,
       tone: state.selectedTone,
       relationship: state.selectedRel,
     });
+
     state.lastResult = result;
     renderResult(result);
     goTo("result");
   } catch (err) {
     console.error("Error:", err);
     goTo("chat");
-    flashTextarea(els.chatInput, "Something went wrong. Try again.");
   }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
 async function callAPI(endpoint, body) {
@@ -324,14 +399,14 @@ async function callAPI(endpoint, body) {
   return await response.json();
 }
 
-
+// ── RENDER STANDARD ──
 function renderResult(data) {
-  
+  // Avatars
   const avatars = CONFIG.avatarsByRel[state.selectedRel] || ["🧍", "🧍"];
   els.avatarYou.textContent = avatars[0];
   els.avatarThem.textContent = avatars[1];
 
-
+  // Verdict
   const verdict = (data.verdict || "INFO").toUpperCase();
   const label = CONFIG.verdictLabels[verdict] || verdict;
   const cls = CONFIG.verdictClasses[verdict] || "info";
@@ -340,14 +415,14 @@ function renderResult(data) {
   els.verdictTitle.textContent = data.title || "The Jury Has Spoken";
   els.verdictText.textContent = data.analysis || "";
 
-  
+  // Confidence
   const conf = Math.min(100, Math.max(0, parseInt(data.confidenceScore) || 75));
   setTimeout(() => {
     els.confidenceFill.style.width = conf + "%";
     els.confidenceVal.textContent = conf + "%";
   }, 400);
 
-  
+  // Blame split
   const youFault = Math.min(100, Math.max(0, parseInt(data.faultSplit?.you) || 50));
   const thmFault = 100 - youFault;
   setTimeout(() => {
@@ -357,7 +432,7 @@ function renderResult(data) {
     els.blameThmVal.textContent = thmFault + "%";
   }, 500);
 
-  
+  // Flags
   els.flagsGrid.innerHTML = "";
   if (data.greenFlags?.length || data.redFlags?.length) {
     if (data.greenFlags?.length) {
@@ -376,22 +451,23 @@ function renderResult(data) {
     }
   }
 
-
+  // Other perspective
   state.perspectiveRevealed = false;
   els.perspectiveText.classList.add("hidden");
   els.flipBtn.textContent = "What would they say?";
 
-  
+  // Alt perspective + next
   els.altText.textContent = data.alternativePerspective || "";
   els.nextText.textContent = data.whatNext || "";
 
-  
+  // Severity
   const sevKey = (data.severity || "miscommunication").toLowerCase();
   const sevData = CONFIG.severityLevels[sevKey] || CONFIG.severityLevels.miscommunication;
   els.severityTag.textContent = sevData.label;
   setTimeout(() => { els.severityFill.style.width = sevData.pct + "%"; }, 600);
 }
 
+// ── RENDER COURTROOM ──
 function renderCourtroom(data) {
   const verdict = (data.verdict || "ESH").toUpperCase();
   const label = CONFIG.verdictLabels[verdict] || verdict;
@@ -415,28 +491,28 @@ function renderCourtroom(data) {
   }, 500);
 }
 
-
+// ── SHARE IMAGE ──
 function generateShareImage(mode) {
   const canvas = els.shareCanvas;
   const ctx = canvas.getContext("2d");
   const W = 1080, H = 1080;
   canvas.width = W; canvas.height = H;
 
-  
+  // Background
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, "#0a0e1a");
   bg.addColorStop(1, "#1a2235");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-
+  // Glow
   const glow = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, 500);
   glow.addColorStop(0, "rgba(201,145,122,0.08)");
   glow.addColorStop(1, "transparent");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-
+  // Border
   ctx.strokeStyle = "rgba(201,145,122,0.3)";
   ctx.lineWidth = 2;
   ctx.strokeRect(40, 40, W-80, H-80);
@@ -447,24 +523,25 @@ function generateShareImage(mode) {
   const verdict = (d.verdict || "INFO").toUpperCase();
   const label = CONFIG.verdictLabels[verdict] || verdict;
 
-  
+  // Logo
   ctx.font = "bold 36px sans-serif";
   ctx.fillStyle = "#c9917a";
   ctx.textAlign = "center";
   ctx.fillText("IsItMe?", W/2, 120);
 
+  // Verdict label
   ctx.font = "bold 28px sans-serif";
   ctx.fillStyle = "#f5f0e8";
   ctx.fillText(label, W/2, 200);
 
- 
+  // Title
   if (d.title) {
     ctx.font = "italic 38px serif";
     ctx.fillStyle = "#f5f0e8";
     wrapText(ctx, d.title, W/2, 280, W-160, 48);
   }
 
-
+  // Analysis snippet
   if (d.analysis) {
     ctx.font = "22px serif";
     ctx.fillStyle = "rgba(245,240,232,0.8)";
@@ -472,7 +549,7 @@ function generateShareImage(mode) {
     wrapText(ctx, snippet, W/2, 420, W-200, 34);
   }
 
-  
+  // Fault split bar
   if (mode === "standard" && d.faultSplit) {
     const youPct = parseInt(d.faultSplit.you) || 50;
     const barY = 750, barH = 20, barW = 700, barX = (W - barW) / 2;
@@ -494,12 +571,13 @@ function generateShareImage(mode) {
     ctx.fillText(`Them ${100 - youPct}%`, barX + barW, barY - 12);
   }
 
+  // URL
   ctx.font = "20px monospace";
   ctx.fillStyle = "rgba(212,207,199,0.4)";
   ctx.textAlign = "center";
   ctx.fillText("isitme.app", W/2, H - 80);
 
-
+  // Download
   const link = document.createElement("a");
   link.download = "isitme-verdict.png";
   link.href = canvas.toDataURL("image/png");
@@ -539,7 +617,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-
+// ── LOADING ──
 function startLoadingAnimation() {
   let msgIndex = 0, progress = 0;
   els.loadingFill.style.width = "0%";
@@ -560,7 +638,7 @@ function startLoadingAnimation() {
   }, 400);
 }
 
-
+// ── TOAST ──
 function showToast(msg) {
   els.toast.textContent = msg;
   els.toast.classList.remove("hidden");
@@ -578,7 +656,7 @@ function flashTextarea(el, msg) {
   setTimeout(() => { el.style.borderColor = ""; el.placeholder = orig; }, 3000);
 }
 
-
+// ── CURSOR ──
 function initCursor() {
   document.addEventListener("mousemove", (e) => {
     els.cursor.style.left = e.clientX + "px";
@@ -588,7 +666,7 @@ function initCursor() {
   });
 }
 
-
+// ── BACKGROUND CANVAS ──
 function initCanvas() {
   const canvas = document.getElementById("bg-canvas");
   const ctx = canvas.getContext("2d");

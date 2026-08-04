@@ -16,6 +16,7 @@
 
   <div id="app">
 
+    <!-- ═══════════════ HERO ═══════════════ -->
     <section id="screen-hero" class="screen active">
       <div class="hero-inner">
         <div class="badge">AI-Powered Conflict Court</div>
@@ -47,7 +48,7 @@
       </div>
     </section>
 
-
+    <!-- ═══════════════ INPUT ═══════════════ -->
     <section id="screen-input" class="screen">
       <div class="input-inner">
         <button class="back-btn" id="back-btn-input">← Back</button>
@@ -57,7 +58,7 @@
           <p id="input-subtitle">Describe the situation honestly. Don't skip details — context matters.</p>
         </div>
 
-      
+        <!-- Relationship selector -->
         <div class="rel-select" id="rel-select">
           <span class="tone-label">Relationship type:</span>
           <div class="rel-options">
@@ -87,6 +88,7 @@
       </div>
     </section>
 
+    <!-- ═══════════════ LOADING ═══════════════ -->
     <section id="screen-loading" class="screen">
       <div class="loading-inner">
         <div class="loading-orb"></div>
@@ -95,11 +97,11 @@
       </div>
     </section>
 
-   
+    <!-- ═══════════════ RESULT (STANDARD) ═══════════════ -->
     <section id="screen-result" class="screen">
       <div class="result-inner">
 
-        
+        <!-- Avatars -->
         <div class="avatars-row">
           <div class="avatar-wrap">
             <div class="avatar" id="avatar-you">🧍</div>
@@ -112,18 +114,18 @@
           </div>
         </div>
 
-     
+        <!-- Verdict badge -->
         <div class="verdict-badge" id="verdict-badge">...</div>
         <h2 class="verdict-title" id="verdict-title">The Jury Has Spoken</h2>
 
-
+        <!-- Confidence -->
         <div class="confidence-wrap" id="confidence-wrap">
           <span class="confidence-label">AI Confidence</span>
           <div class="confidence-bar"><div class="confidence-fill" id="confidence-fill"></div></div>
           <span class="confidence-value" id="confidence-value">0%</span>
         </div>
 
-       
+        <!-- Blame split -->
         <div class="blame-split-wrap">
           <div class="blame-header">
             <span>Fault Split</span>
@@ -142,16 +144,16 @@
           </div>
         </div>
 
-     
+        <!-- Main verdict card -->
         <div class="verdict-card">
           <div class="verdict-card-header">📋 Analysis</div>
           <div class="verdict-text" id="verdict-text">Loading verdict...</div>
         </div>
 
-        
+        <!-- Flags -->
         <div class="flags-grid" id="flags-grid"></div>
 
-       
+        <!-- Other person's perspective -->
         <div class="perspective-card" id="perspective-card">
           <div class="perspective-header">
             <span>🔄 The Other Side</span>
@@ -160,19 +162,19 @@
           <div class="perspective-text hidden" id="perspective-text"></div>
         </div>
 
-        
+        <!-- Alternative perspective -->
         <div class="alt-card" id="alt-card">
           <div class="alt-header">🤔 A Reasonable Person Might Argue…</div>
           <div class="alt-text" id="alt-text"></div>
         </div>
 
-        
+        <!-- What next -->
         <div class="next-card" id="next-card">
           <div class="next-header">🗺️ What Should Happen Next</div>
           <div class="next-text" id="next-text"></div>
         </div>
 
-
+        <!-- Severity -->
         <div class="severity-wrap" id="severity-wrap">
           <div class="severity-label-row">
             <span class="tone-label">Severity</span>
@@ -196,7 +198,7 @@
       </div>
     </section>
 
-   
+    <!-- ═══════════════ COURTROOM ═══════════════ -->
     <section id="screen-courtroom" class="screen">
       <div class="result-inner">
 
@@ -229,7 +231,7 @@
           <div class="court-card-text" id="court-sentence"></div>
         </div>
 
-
+        <!-- Blame split in courtroom too -->
         <div class="blame-split-wrap">
           <div class="blame-header"><span>Fault Split</span></div>
           <div class="blame-bar-wrap">
@@ -253,20 +255,30 @@
       </div>
     </section>
 
+    <!-- ═══════════════ CHAT ANALYZER ═══════════════ -->
     <section id="screen-chat" class="screen">
       <div class="input-inner">
         <button class="back-btn" id="back-btn-chat">← Back</button>
         <div class="input-header">
           <span class="step-tag">Chat Analyzer</span>
-          <h2>Paste Your Conversation</h2>
-          <p>Paste a WhatsApp, iMessage, or DM conversation. The AI will analyze who's in the wrong.</p>
+          <h2>Upload Your Screenshot</h2>
+          <p>Screenshot your WhatsApp, iMessage, or DM conversation. The AI will read it and analyze who's in the wrong.</p>
         </div>
-        <div class="textarea-wrap">
-          <textarea id="chat-input" placeholder="[10:32 AM] Alex: I told you I needed space
-[10:33 AM] Me: I just wanted to check in
-[10:35 AM] Alex: You never listen..."></textarea>
-          <div class="char-counter"><span id="chat-char-count">0</span> / 3000</div>
+
+        <!-- Upload zone -->
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="chat-image-input" accept="image/*" style="display:none" />
+          <div class="upload-placeholder" id="upload-placeholder">
+            <div class="upload-icon">📱</div>
+            <div class="upload-text">Tap to upload screenshot</div>
+            <div class="upload-hint">WhatsApp · iMessage · Instagram · Snapchat</div>
+          </div>
+          <div class="upload-preview hidden" id="upload-preview">
+            <img id="preview-img" src="" alt="Chat screenshot" />
+            <button class="upload-remove" id="upload-remove">✕ Remove</button>
+          </div>
         </div>
+
         <div class="rel-select">
           <span class="tone-label">Relationship type:</span>
           <div class="rel-options" id="chat-rel-options">
@@ -277,15 +289,26 @@
             <button class="rel-btn" data-rel="roommates">🏠 Roommates</button>
           </div>
         </div>
+
+        <div class="tone-select">
+          <span class="tone-label">Verdict tone:</span>
+          <div class="tone-options" id="chat-tone-options">
+            <button class="tone-btn active" data-tone="brutal">🔥 Brutal</button>
+            <button class="tone-btn" data-tone="balanced">⚖️ Balanced</button>
+            <button class="tone-btn" data-tone="gentle">🌸 Gentle</button>
+          </div>
+        </div>
+
         <button class="btn-primary" id="analyze-chat-btn">Analyze This Chat →</button>
       </div>
     </section>
 
+    <!-- ═══════════════ SHARE CANVAS (offscreen) ═══════════════ -->
     <canvas id="share-canvas" style="position:fixed;top:-9999px;left:-9999px;"></canvas>
 
   </div>
 
-
+  <!-- TOAST -->
   <div id="toast" class="toast hidden">Copied!</div>
 
   <script src="script.js"></script>
