@@ -12,42 +12,69 @@
 <body>
   <div id="cursor"></div>
   <div id="cursor-trail"></div>
-
   <canvas id="bg-canvas"></canvas>
 
   <div id="app">
-    
+
     <section id="screen-hero" class="screen active">
       <div class="hero-inner">
-        <div class="badge">AI-Powered Verdict System</div>
+        <div class="badge">AI-Powered Conflict Court</div>
         <h1 class="hero-title">
           <span class="word">Is</span>
           <span class="word accent">It</span>
           <span class="word">Me?</span>
         </h1>
         <p class="hero-sub">Tell us what happened. We'll tell you the truth — no sugarcoating.</p>
-        <button class="btn-primary" id="start-btn">Spill the Tea →</button>
+        <div class="hero-modes">
+          <button class="mode-card" id="mode-standard">
+            <span class="mode-icon">⚖️</span>
+            <span class="mode-name">Standard Verdict</span>
+            <span class="mode-desc">Get a full AI analysis of your conflict</span>
+          </button>
+          <button class="mode-card featured" id="mode-courtroom">
+            <span class="mode-badge">NEW</span>
+            <span class="mode-icon">🏛️</span>
+            <span class="mode-name">Courtroom Mode</span>
+            <span class="mode-desc">Prosecution · Defense · Final Judgment · Sentence</span>
+          </button>
+          <button class="mode-card" id="mode-chat">
+            <span class="mode-icon">💬</span>
+            <span class="mode-name">Chat Analyzer</span>
+            <span class="mode-desc">Paste a WhatsApp conversation for AI analysis</span>
+          </button>
+        </div>
         <p class="hero-hint">100% anonymous · brutally honest · powered by AI</p>
-      </div>
-      <div class="scroll-indicator">
-        <span></span>
       </div>
     </section>
 
-    
+
     <section id="screen-input" class="screen">
       <div class="input-inner">
-        <button class="back-btn" id="back-btn">← Back</button>
+        <button class="back-btn" id="back-btn-input">← Back</button>
         <div class="input-header">
-          <span class="step-tag">Step 01</span>
-          <h2>What happened?</h2>
-          <p>Describe the situation honestly. Don't skip details — context matters.</p>
+          <span class="step-tag" id="input-step-tag">Step 01</span>
+          <h2 id="input-title">What happened?</h2>
+          <p id="input-subtitle">Describe the situation honestly. Don't skip details — context matters.</p>
         </div>
+
+      
+        <div class="rel-select" id="rel-select">
+          <span class="tone-label">Relationship type:</span>
+          <div class="rel-options">
+            <button class="rel-btn active" data-rel="romantic">💕 Romantic</button>
+            <button class="rel-btn" data-rel="friendship">👯 Friendship</button>
+            <button class="rel-btn" data-rel="family">👨‍👩‍👧 Family</button>
+            <button class="rel-btn" data-rel="workplace">💼 Workplace</button>
+            <button class="rel-btn" data-rel="roommates">🏠 Roommates</button>
+          </div>
+        </div>
+
         <div class="textarea-wrap">
           <textarea id="conflict-input" placeholder="E.g. I got upset that my friend cancelled plans last minute for the third time this month. I told her I was done with the friendship. She called me dramatic..."></textarea>
-          <div class="char-counter"><span id="char-count">0</span> / 1000</div>
+          <div class="char-counter"><span id="char-count">0</span> / 2000</div>
         </div>
-        <div class="tone-select">
+
+        <div class="tone-select" id="tone-select-wrap">
           <span class="tone-label">Verdict tone:</span>
           <div class="tone-options" id="tone-options">
             <button class="tone-btn active" data-tone="brutal">🔥 Brutal</button>
@@ -55,11 +82,11 @@
             <button class="tone-btn" data-tone="gentle">🌸 Gentle</button>
           </div>
         </div>
-        <button class="btn-primary" id="analyze-btn">Get My Verdict</button>
+
+        <button class="btn-primary" id="analyze-btn">Get My Verdict →</button>
       </div>
     </section>
 
-    
     <section id="screen-loading" class="screen">
       <div class="loading-inner">
         <div class="loading-orb"></div>
@@ -68,45 +95,198 @@
       </div>
     </section>
 
-    <
+   
     <section id="screen-result" class="screen">
       <div class="result-inner">
+
+        
+        <div class="avatars-row">
+          <div class="avatar-wrap">
+            <div class="avatar" id="avatar-you">🧍</div>
+            <span class="avatar-label">You</span>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="avatar-wrap">
+            <div class="avatar" id="avatar-them">🧍</div>
+            <span class="avatar-label">Them</span>
+          </div>
+        </div>
+
+     
         <div class="verdict-badge" id="verdict-badge">...</div>
         <h2 class="verdict-title" id="verdict-title">The Jury Has Spoken</h2>
 
-        <div class="drama-meter-wrap">
-          <span class="drama-label">Drama Meter</span>
-          <div class="drama-bar">
-            <div class="drama-fill" id="drama-fill"></div>
-          </div>
-          <span class="drama-value" id="drama-value">0%</span>
+
+        <div class="confidence-wrap" id="confidence-wrap">
+          <span class="confidence-label">AI Confidence</span>
+          <div class="confidence-bar"><div class="confidence-fill" id="confidence-fill"></div></div>
+          <span class="confidence-value" id="confidence-value">0%</span>
         </div>
 
+       
+        <div class="blame-split-wrap">
+          <div class="blame-header">
+            <span>Fault Split</span>
+          </div>
+          <div class="blame-bar-wrap">
+            <span class="blame-name">You</span>
+            <div class="blame-track">
+              <div class="blame-fill-you" id="blame-you-fill"></div>
+              <div class="blame-fill-them" id="blame-them-fill"></div>
+            </div>
+            <span class="blame-name">Them</span>
+          </div>
+          <div class="blame-values">
+            <span id="blame-you-val">0%</span>
+            <span id="blame-them-val">0%</span>
+          </div>
+        </div>
+
+     
         <div class="verdict-card">
+          <div class="verdict-card-header">📋 Analysis</div>
           <div class="verdict-text" id="verdict-text">Loading verdict...</div>
         </div>
 
-        <div class="breakdown-grid" id="breakdown-grid"></div>
+        
+        <div class="flags-grid" id="flags-grid"></div>
+
+       
+        <div class="perspective-card" id="perspective-card">
+          <div class="perspective-header">
+            <span>🔄 The Other Side</span>
+            <button class="btn-flip" id="flip-btn">What would they say?</button>
+          </div>
+          <div class="perspective-text hidden" id="perspective-text"></div>
+        </div>
+
+        
+        <div class="alt-card" id="alt-card">
+          <div class="alt-header">🤔 A Reasonable Person Might Argue…</div>
+          <div class="alt-text" id="alt-text"></div>
+        </div>
+
+        
+        <div class="next-card" id="next-card">
+          <div class="next-header">🗺️ What Should Happen Next</div>
+          <div class="next-text" id="next-text"></div>
+        </div>
+
+
+        <div class="severity-wrap" id="severity-wrap">
+          <div class="severity-label-row">
+            <span class="tone-label">Severity</span>
+            <span class="severity-tag" id="severity-tag">—</span>
+          </div>
+          <div class="severity-track">
+            <div class="severity-fill" id="severity-fill"></div>
+          </div>
+          <div class="severity-scale">
+            <span>Miscommunication</span>
+            <span>Immaturity</span>
+            <span>Toxicity</span>
+            <span>Abuse</span>
+          </div>
+        </div>
 
         <div class="result-actions">
-          <button class="btn-primary" id="share-btn">📤 Share My Verdict</button>
-          <button class="btn-ghost" id="retry-btn">Try Another Situation</button>
+          <button class="btn-primary" id="share-img-btn">📸 Share as Image</button>
+          <button class="btn-ghost" id="retry-btn">Try Another</button>
         </div>
       </div>
     </section>
 
-    <div id="share-card" class="hidden">
-      <div class="share-inner">
-        <div class="share-logo">IsItMe?</div>
-        <div class="share-verdict" id="share-verdict-text"></div>
-        <div class="share-drama">Drama Level: <span id="share-drama-val"></span></div>
-        <div class="share-url">isitme.app</div>
+   
+    <section id="screen-courtroom" class="screen">
+      <div class="result-inner">
+
+        <div class="court-header">
+          <div class="court-gavel">🏛️</div>
+          <div class="verdict-badge" id="court-verdict-badge">...</div>
+          <h2 class="verdict-title" id="court-title">Court Is In Session</h2>
+        </div>
+
+        <div class="court-card prosecution">
+          <div class="court-card-header">⚔️ Prosecution</div>
+          <div class="court-card-sub">Why you might be wrong</div>
+          <div class="court-card-text" id="court-prosecution"></div>
+        </div>
+
+        <div class="court-card defense">
+          <div class="court-card-header">🛡️ Defense</div>
+          <div class="court-card-sub">Why you might be right</div>
+          <div class="court-card-text" id="court-defense"></div>
+        </div>
+
+        <div class="court-card judgment">
+          <div class="court-card-header">⚖️ Final Judgment</div>
+          <div class="court-card-text" id="court-judgment"></div>
+        </div>
+
+        <div class="court-card sentence">
+          <div class="court-card-header">📜 Sentence</div>
+          <div class="court-card-sub">What should happen next</div>
+          <div class="court-card-text" id="court-sentence"></div>
+        </div>
+
+
+        <div class="blame-split-wrap">
+          <div class="blame-header"><span>Fault Split</span></div>
+          <div class="blame-bar-wrap">
+            <span class="blame-name">You</span>
+            <div class="blame-track">
+              <div class="blame-fill-you" id="court-blame-you-fill"></div>
+              <div class="blame-fill-them" id="court-blame-them-fill"></div>
+            </div>
+            <span class="blame-name">Them</span>
+          </div>
+          <div class="blame-values">
+            <span id="court-blame-you-val">0%</span>
+            <span id="court-blame-them-val">0%</span>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button class="btn-primary" id="court-share-btn">📸 Share as Image</button>
+          <button class="btn-ghost" id="court-retry-btn">Try Another</button>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <section id="screen-chat" class="screen">
+      <div class="input-inner">
+        <button class="back-btn" id="back-btn-chat">← Back</button>
+        <div class="input-header">
+          <span class="step-tag">Chat Analyzer</span>
+          <h2>Paste Your Conversation</h2>
+          <p>Paste a WhatsApp, iMessage, or DM conversation. The AI will analyze who's in the wrong.</p>
+        </div>
+        <div class="textarea-wrap">
+          <textarea id="chat-input" placeholder="[10:32 AM] Alex: I told you I needed space
+[10:33 AM] Me: I just wanted to check in
+[10:35 AM] Alex: You never listen..."></textarea>
+          <div class="char-counter"><span id="chat-char-count">0</span> / 3000</div>
+        </div>
+        <div class="rel-select">
+          <span class="tone-label">Relationship type:</span>
+          <div class="rel-options" id="chat-rel-options">
+            <button class="rel-btn active" data-rel="romantic">💕 Romantic</button>
+            <button class="rel-btn" data-rel="friendship">👯 Friendship</button>
+            <button class="rel-btn" data-rel="family">👨‍👩‍👧 Family</button>
+            <button class="rel-btn" data-rel="workplace">💼 Workplace</button>
+            <button class="rel-btn" data-rel="roommates">🏠 Roommates</button>
+          </div>
+        </div>
+        <button class="btn-primary" id="analyze-chat-btn">Analyze This Chat →</button>
+      </div>
+    </section>
+
+    <canvas id="share-canvas" style="position:fixed;top:-9999px;left:-9999px;"></canvas>
+
   </div>
 
 
-  <div id="toast" class="toast hidden">Copied to clipboard!</div>
+  <div id="toast" class="toast hidden">Copied!</div>
 
   <script src="script.js"></script>
 </body>

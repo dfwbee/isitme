@@ -1,42 +1,34 @@
-// api/analyze.js
-// Vercel Serverless Function — proxies requests to Groq
-// Your GROQ_API_KEY lives in Vercel environment variables, never exposed to users
+
 
 export default async function handler(req, res) {
-  // Only allow POST
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  const { situation, tone } = req.body;
-
-  if (!situation || situation.trim().length < 10) {
-    return res.status(400).json({ error: "Situation text is too short." });
-  }
+  const { situation, tone, relationship } = req.body;
+  if (!situation || situation.trim().length < 10) return res.status(400).json({ error: "Too short." });
 
   const tones = {
-    brutal: "Be brutally honest, sarcastic when appropriate, and don't sugarcoat anything. Use casual Gen Z/internet slang naturally. Call out bad behavior directly.",
-    balanced: "Be fair, measured, and empathetic. Acknowledge both sides without taking cheap shots. Be honest but kind.",
-    gentle: "Be supportive and compassionate. Lead with empathy. Still be honest, but frame everything gently and constructively.",
+    brutal:   "Be brutally honest, sarcastic when appropriate. Use casual Gen Z slang. Don't sugarcoat.",
+    balanced: "Be fair and empathetic. Acknowledge both sides. Honest but kind.",
+    gentle:   "Be compassionate. Lead with empathy. Still honest but constructive.",
   };
 
-  const toneInstruction = tones[tone] || tones.brutal;
+  const systemPrompt = `You are IsItMe?, a brutally honest AI conflict analyzer.
+Relationship context: ${relationship || "general"}
+Tone: ${tones[tone] || tones.brutal}
 
-  const systemPrompt = `You are IsItMe?, a brutally honest AI conflict analyzer. Your job is to determine if the person who told you about a situation is actually the problem, or not.
-
-Tone instruction: ${toneInstruction}
-
-Respond ONLY with a valid JSON object — no markdown, no backticks, no preamble. Use this exact structure:
+Respond ONLY with valid JSON, no markdown, no backticks:
 {
-  "verdict": "NTA" or "YTA" or "ESH" or "NAH" or "INFO",
-  "title": "A punchy 6-10 word verdict title",
-  "analysis": "Your full honest analysis in 3-5 sentences.",
-  "dramaScore": 50,
-  "breakdown": {
-    "whoStartedIt": "One punchy sentence",
-    "redFlag": "The biggest red flag in the situation",
-    "advice": "One direct piece of actionable advice"
-  }
+  "verdict": "NTA" | "YTA" | "ESH" | "NAH" | "INFO",
+  "title": "Punchy 6-10 word verdict title",
+  "analysis": "Full honest analysis in 3-5 sentences.",
+  "confidenceScore": <0-100 integer>,
+  "faultSplit": { "you": <0-100 integer>, "them": <0-100 integer — must add to 100> },
+  "greenFlags": ["up to 3 positive things about your behavior"],
+  "redFlags": ["up to 3 red flags in the situation"],
+  "otherPerspective": "How the other person would tell this story — 2-3 sentences in their voice.",
+  "alternativePerspective": "A reasonable person might argue that... — 2 sentences.",
+  "whatNext": "Practical advice on what should happen next — 2-3 sentences.",
+  "severity": "miscommunication" | "immaturity" | "toxicity" | "abuse"
 }`;
 
   try {
@@ -58,18 +50,17 @@ Respond ONLY with a valid JSON object — no markdown, no backticks, no preamble
     });
 
     if (!groqRes.ok) {
-      const errData = await groqRes.json().catch(() => ({}));
-      return res.status(502).json({ error: errData.error?.message || "Groq API error" });
+      const e = await groqRes.json().catch(() => ({}));
+      return res.status(502).json({ error: e.error?.message || "Groq error" });
     }
 
     const data = await groqRes.json();
     const raw = data.choices?.[0]?.message?.content || "{}";
     const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-
     return res.status(200).json(parsed);
 
   } catch (err) {
-    console.error("analyze error:", err);
-    return res.status(500).json({ error: "Something went wrong. Try again." });
+    console.error(err);
+    return res.status(500).json({ error: "Something went wrong." });
   }
 }
