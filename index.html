@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IsItMe? — AI Conflict Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Unbounded:wght@200;400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="cursor"></div>
+  <div id="cursor-trail"></div>
+
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="app">
+    
+    <section id="screen-hero" class="screen active">
+      <div class="hero-inner">
+        <div class="badge">AI-Powered Verdict System</div>
+        <h1 class="hero-title">
+          <span class="word">Is</span>
+          <span class="word accent">It</span>
+          <span class="word">Me?</span>
+        </h1>
+        <p class="hero-sub">Tell us what happened. We'll tell you the truth — no sugarcoating.</p>
+        <button class="btn-primary" id="start-btn">Spill the Tea →</button>
+        <p class="hero-hint">100% anonymous · brutally honest · powered by AI</p>
+      </div>
+      <div class="scroll-indicator">
+        <span></span>
+      </div>
+    </section>
+
+    
+    <section id="screen-input" class="screen">
+      <div class="input-inner">
+        <button class="back-btn" id="back-btn">← Back</button>
+        <div class="input-header">
+          <span class="step-tag">Step 01</span>
+          <h2>What happened?</h2>
+          <p>Describe the situation honestly. Don't skip details — context matters.</p>
+        </div>
+        <div class="textarea-wrap">
+          <textarea id="conflict-input" placeholder="E.g. I got upset that my friend cancelled plans last minute for the third time this month. I told her I was done with the friendship. She called me dramatic..."></textarea>
+          <div class="char-counter"><span id="char-count">0</span> / 1000</div>
+        </div>
+        <div class="tone-select">
+          <span class="tone-label">Verdict tone:</span>
+          <div class="tone-options" id="tone-options">
+            <button class="tone-btn active" data-tone="brutal">🔥 Brutal</button>
+            <button class="tone-btn" data-tone="balanced">⚖️ Balanced</button>
+            <button class="tone-btn" data-tone="gentle">🌸 Gentle</button>
+          </div>
+        </div>
+        <button class="btn-primary" id="analyze-btn">Get My Verdict</button>
+      </div>
+    </section>
+
+    
+    <section id="screen-loading" class="screen">
+      <div class="loading-inner">
+        <div class="loading-orb"></div>
+        <p class="loading-text" id="loading-text">Reading the situation...</p>
+        <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+      </div>
+    </section>
+
+    <
+    <section id="screen-result" class="screen">
+      <div class="result-inner">
+        <div class="verdict-badge" id="verdict-badge">...</div>
+        <h2 class="verdict-title" id="verdict-title">The Jury Has Spoken</h2>
+
+        <div class="drama-meter-wrap">
+          <span class="drama-label">Drama Meter</span>
+          <div class="drama-bar">
+            <div class="drama-fill" id="drama-fill"></div>
+          </div>
+          <span class="drama-value" id="drama-value">0%</span>
+        </div>
+
+        <div class="verdict-card">
+          <div class="verdict-text" id="verdict-text">Loading verdict...</div>
+        </div>
+
+        <div class="breakdown-grid" id="breakdown-grid"></div>
+
+        <div class="result-actions">
+          <button class="btn-primary" id="share-btn">📤 Share My Verdict</button>
+          <button class="btn-ghost" id="retry-btn">Try Another Situation</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="share-card" class="hidden">
+      <div class="share-inner">
+        <div class="share-logo">IsItMe?</div>
+        <div class="share-verdict" id="share-verdict-text"></div>
+        <div class="share-drama">Drama Level: <span id="share-drama-val"></span></div>
+        <div class="share-url">isitme.app</div>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="toast" class="toast hidden">Copied to clipboard!</div>
+
+  <script src="script.js"></script>
+</body>
+</html>
