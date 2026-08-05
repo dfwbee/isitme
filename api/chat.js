@@ -63,7 +63,7 @@ Respond ONLY with valid JSON, no markdown, no backticks:
             ],
           },
         ],
-       
+      
       }),
     });
 
@@ -73,8 +73,15 @@ Respond ONLY with valid JSON, no markdown, no backticks:
     }
 
     const data = await groqRes.json();
-    const raw = data.choices?.[0]?.message?.content || "{}";
-    const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+    let raw = data.choices?.[0]?.message?.content || "{}";
+    
+    raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  
+    raw = raw.replace(/```json|```/g, "").trim();
+
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("No JSON found in response");
+    const parsed = JSON.parse(jsonMatch[0]);
     return res.status(200).json(parsed);
 
   } catch (err) {
