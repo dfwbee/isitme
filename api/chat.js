@@ -63,7 +63,7 @@ Respond ONLY with valid JSON, no markdown, no backticks:
             ],
           },
         ],
-      
+        // response_format not supported by qwen vision model
       }),
     });
 
@@ -74,11 +74,11 @@ Respond ONLY with valid JSON, no markdown, no backticks:
 
     const data = await groqRes.json();
     let raw = data.choices?.[0]?.message?.content || "{}";
-    
+    // Strip <think>...</think> blocks that qwen adds
     raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-  
+    // Strip markdown code fences
     raw = raw.replace(/```json|```/g, "").trim();
-
+    // Extract JSON object if there is surrounding text
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON found in response");
     const parsed = JSON.parse(jsonMatch[0]);
@@ -86,6 +86,6 @@ Respond ONLY with valid JSON, no markdown, no backticks:
 
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: "Something went wrong analyzing the image." });
+    return res.status(500).json({ error: err.message || "Unknown error", stack: err.stack });
   }
 }
