@@ -44,7 +44,7 @@ Respond ONLY with valid JSON, no markdown, no backticks:
         "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
       },
       body: JSON.stringify({
-       model: "qwen/qwen3.6-27b",
+        model: "qwen/qwen3.6-27b",
         max_tokens: 1024,
         messages: [
           {
@@ -63,7 +63,7 @@ Respond ONLY with valid JSON, no markdown, no backticks:
             ],
           },
         ],
-        response_format: { type: "json_object" },
+       
       }),
     });
 
