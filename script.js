@@ -356,31 +356,42 @@ async function handleChatAnalyze() {
   startLoadingAnimation();
 
   try {
-    // Convert image to base64
-    const base64 = await fileToBase64(state.chatImageFile);
-    const mimeType = state.chatImageFile.type || "image/jpeg";
-
+    const base64 = await fileToResizedBase64(state.chatImageFile, 1200);
     const result = await callAPI("/api/chat", {
       imageBase64: base64,
-      mimeType,
+      mimeType: "image/jpeg",
       tone: state.selectedTone,
       relationship: state.selectedRel,
     });
-
     state.lastResult = result;
     renderResult(result);
     goTo("result");
   } catch (err) {
-    console.error("Error:", err);
+    console.error("Chat analyze error:", err);
     goTo("chat");
+    showToast("Error: " + (err.message || "Something went wrong. Try again."));
   }
 }
 
-function fileToBase64(file) {
+function fileToResizedBase64(file, maxWidth) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
     reader.onerror = reject;
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width  = img.width  * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        resolve(dataUrl.split(",")[1]);
+      };
+      img.src = e.target.result;
+    };
     reader.readAsDataURL(file);
   });
 }
