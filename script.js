@@ -290,8 +290,7 @@ function initEvents() {
 function resetToHero() {
   els.conflictInput.value = "";
   els.charCount.textContent = "0";
-  els.chatInput.value = "";
-  els.chatCharCount.textContent = "0";
+  clearImagePreview();
   state.lastResult = null;
   state.perspectiveRevealed = false;
   goTo("hero");
