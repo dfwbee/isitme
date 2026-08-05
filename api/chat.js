@@ -94,7 +94,6 @@ Respond ONLY with valid JSON, no markdown, no backticks:
           { role: "system", content: systemPrompt },
           { role: "user", content: `Here is the conversation:\n\n${transcript}` },
         ],
-        response_format: { type: "json_object" },
       }),
     });
 
@@ -105,8 +104,11 @@ Respond ONLY with valid JSON, no markdown, no backticks:
 
     const analyzeData = await analyzeRes.json();
     let raw = analyzeData.choices?.[0]?.message?.content || "{}";
+    raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, "");
     raw = raw.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(raw);
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return res.status(500).json({ error: "No JSON in analysis", raw: raw.slice(0,300) });
+    const parsed = JSON.parse(match[0]);
     return res.status(200).json(parsed);
 
   } catch (err) {
