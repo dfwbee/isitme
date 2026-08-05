@@ -1,4 +1,6 @@
-// api/chat.js — Chat screenshot analyzer using Groq vision
+// api/chat.js — Chat screenshot analyzer
+// Step 1: Extract conversation text from image using vision model
+// Step 2: Analyze the text using reliable text model
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -12,31 +14,9 @@ export default async function handler(req, res) {
     gentle:   "Be compassionate. Lead with empathy. Still honest but constructive.",
   };
 
-  const systemPrompt = `You are IsItMe?, a brutally honest AI conflict analyzer.
-The user has uploaded a screenshot of a conversation.
-Relationship context: ${relationship || "general"}
-Tone: ${tones[tone] || tones.brutal}
-
-Read the full conversation in the image and analyze who is more in the wrong.
-
-IMPORTANT: Respond with ONLY a raw JSON object. No thinking, no explanation, no markdown, no code fences. Start your response with { and end with }.
-
-{
-  "verdict": "NTA" or "YTA" or "ESH" or "NAH" or "INFO",
-  "title": "Punchy 6-10 word verdict title",
-  "analysis": "Full honest analysis in 3-5 sentences.",
-  "confidenceScore": 80,
-  "faultSplit": { "you": 40, "them": 60 },
-  "greenFlags": ["positive thing 1", "positive thing 2"],
-  "redFlags": ["red flag 1", "red flag 2"],
-  "otherPerspective": "How the other person would tell this story.",
-  "alternativePerspective": "A reasonable person might argue that...",
-  "whatNext": "Practical advice on what should happen next.",
-  "severity": "miscommunication"
-}`;
-
   try {
-    const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    // ── STEP 1: Extract text from image ──────────────────────────
+    const extractRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -44,7 +24,7 @@ IMPORTANT: Respond with ONLY a raw JSON object. No thinking, no explanation, no 
       },
       body: JSON.stringify({
         model: "qwen/qwen3.6-27b",
-        max_tokens: 1500,
+        max_tokens: 1000,
         messages: [
           {
             role: "user",
@@ -57,7 +37,7 @@ IMPORTANT: Respond with ONLY a raw JSON object. No thinking, no explanation, no 
               },
               {
                 type: "text",
-                text: systemPrompt,
+                text: "Transcribe every message in this chat screenshot exactly as written. Format as: [Name]: [message]. Only output the messages, nothing else.",
               },
             ],
           },
@@ -65,27 +45,68 @@ IMPORTANT: Respond with ONLY a raw JSON object. No thinking, no explanation, no 
       }),
     });
 
-    if (!groqRes.ok) {
-      const e = await groqRes.json().catch(() => ({}));
-      return res.status(502).json({ error: e.error?.message || "Groq error" });
+    if (!extractRes.ok) {
+      const e = await extractRes.json().catch(() => ({}));
+      return res.status(502).json({ error: e.error?.message || "Vision extraction failed" });
     }
 
-    const data = await groqRes.json();
-    let raw = data.choices?.[0]?.message?.content || "{}";
+    const extractData = await extractRes.json();
+    let transcript = extractData.choices?.[0]?.message?.content || "";
 
-    // Strip <think>...</think> blocks (qwen reasoning output)
-    raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, "");
+    // Strip think tags from vision model output
+    transcript = transcript.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 
-    // Strip markdown code fences
-    raw = raw.replace(/```json|```/g, "");
-
-    // Extract first JSON object found
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) {
-      return res.status(500).json({ error: "No JSON in response", raw });
+    if (!transcript || transcript.length < 10) {
+      return res.status(400).json({ error: "Could not read text from the image. Try a clearer screenshot." });
     }
 
-    const parsed = JSON.parse(match[0]);
+    // ── STEP 2: Analyze the transcript ───────────────────────────
+    const systemPrompt = `You are IsItMe?, a brutally honest AI conflict analyzer.
+Relationship context: ${relationship || "general"}
+Tone: ${tones[tone] || tones.brutal}
+
+Analyze this conversation and determine who is more in the wrong.
+Respond ONLY with valid JSON, no markdown, no backticks:
+{
+  "verdict": "NTA" or "YTA" or "ESH" or "NAH" or "INFO",
+  "title": "Punchy 6-10 word verdict title",
+  "analysis": "Full honest analysis in 3-5 sentences.",
+  "confidenceScore": 80,
+  "faultSplit": { "you": 40, "them": 60 },
+  "greenFlags": ["positive thing 1", "positive thing 2"],
+  "redFlags": ["red flag 1", "red flag 2"],
+  "otherPerspective": "How the other person would tell this story in 2-3 sentences.",
+  "alternativePerspective": "A reasonable person might argue that... in 2 sentences.",
+  "whatNext": "Practical advice on what should happen next in 2-3 sentences.",
+  "severity": "miscommunication" or "immaturity" or "toxicity" or "abuse"
+}`;
+
+    const analyzeRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-120b",
+        max_tokens: 1024,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Here is the conversation:\n\n${transcript}` },
+        ],
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (!analyzeRes.ok) {
+      const e = await analyzeRes.json().catch(() => ({}));
+      return res.status(502).json({ error: e.error?.message || "Analysis failed" });
+    }
+
+    const analyzeData = await analyzeRes.json();
+    let raw = analyzeData.choices?.[0]?.message?.content || "{}";
+    raw = raw.replace(/```json|```/g, "").trim();
+    const parsed = JSON.parse(raw);
     return res.status(200).json(parsed);
 
   } catch (err) {
