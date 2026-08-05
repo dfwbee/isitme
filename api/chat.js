@@ -44,7 +44,7 @@ Respond ONLY with valid JSON, no markdown, no backticks:
         "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
       },
       body: JSON.stringify({
-        model: "meta-llama/llama-4-scout-17b-16e-instruct",
+        model: "qwen/qwen3.6-27b",
         max_tokens: 1024,
         messages: [
           {
